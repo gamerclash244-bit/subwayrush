@@ -678,9 +678,8 @@ function crash() {
 }
 
 // ---------- SUPABASE ----------
-// REPLACE WITH YOUR ACTUAL URL AND KEY
-const SUPABASE_URL = 'sb_publishable_AFAFvAhv-OU5qA4B9xNjug_EcmbzhXL';
-const SUPABASE_KEY = 'https://zmmxsbtictwpmktaqbqj.supabase.co/rest/v1/';
+const SUPABASE_URL = 'https://zmmxsbtictwpmktaqbqj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_AFAFvAhv-OU5qA4B9xNjug_EcmbzhXL';
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
