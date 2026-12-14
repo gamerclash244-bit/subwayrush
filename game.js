@@ -679,7 +679,7 @@ function crash() {
 
 // ---------- SUPABASE ----------
 const SUPABASE_URL = 'https://zmmxsbtictwpmktaqbqj.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_AFAFvAhv-OU5qA4B9xNjug_EcmbzhXL';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InptbXhzYnRpY3R3cG1rdGFxYnFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNjAwMzEsImV4cCI6MjExMjgzNjAzMX0.L9mB2CHzBrjNjkvVQ_NuhFqxPrJRYetmuIVC9SRNWP4';
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
