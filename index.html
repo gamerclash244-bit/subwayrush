@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Subway Rush</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1c2030;
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    user-select:none;-webkit-user-select:none;touch-action:none;}
+  #game{position:fixed;inset:0}
+  #game canvas{display:block}
+
+  .ui{position:fixed;inset:0;pointer-events:none;z-index:5;color:#fff}
+
+  /* ---- HUD ---- */
+  #hud{position:absolute;inset:0}
+  #top-left{position:absolute;top:14px;left:14px}
+  #pauseBtn{pointer-events:auto;width:46px;height:46px;border:none;border-radius:10px;
+    background:rgba(20,26,48,.75);color:#fff;font-size:16px;font-weight:700;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:3px}
+  #pauseBtn:hover{background:rgba(40,50,90,.9)}
+  #top-right{position:absolute;top:12px;right:14px;text-align:right;
+    display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+  .row{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+  #mult{background:#ffd83a;color:#3a2c00;font-weight:900;font-size:15px;
+    padding:3px 9px;border-radius:7px;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  #score{font-size:30px;font-weight:900;letter-spacing:1px;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+  #coinIcon{width:20px;height:20px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff3a8,#ffce2e 55%,#e09a12);
+    box-shadow:inset 0 0 0 3px rgba(224,154,18,.55),0 1px 2px rgba(0,0,0,.4)}
+  #coins{font-size:17px;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+  #lifeIcon{color:#ff5a5a;font-size:18px;line-height:1;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+  #lives{font-size:17px;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+  #lives.has{color:#5be58f}
+  #boardIcon{font-size:16px;line-height:1;opacity:.6;transition:opacity .2s}
+  #boardStatus{font-size:13px;font-weight:800;color:#8ba2cc;transition:color .2s}
+  #boardRow.active #boardIcon{opacity:1;filter:drop-shadow(0 0 6px rgba(56,182,196,.8))}
+  #boardRow.active #boardStatus{color:#38b6c4;text-shadow:0 0 8px rgba(56,182,196,.6)}
+  #best{font-size:12px;font-weight:700;color:#cfe0ff;opacity:.9;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+
+  /* ---- mission banner ---- */
+  #banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);
+    background:rgba(24,34,86,.88);border:2px solid rgba(90,120,255,.6);
+    border-radius:12px;padding:9px 22px;text-align:center;min-width:270px;
+    box-shadow:0 4px 14px rgba(0,0,0,.35);transition:background .3s}
+  #banner.done{background:rgba(16,60,40,.9);border-color:rgba(80,220,130,.7)}
+  #bannerText{font-size:14px;font-weight:800;letter-spacing:.4px}
+  #bannerSub{font-size:12px;font-weight:700;margin-top:3px;color:#ffd83a}
+  #banner.done #bannerSub{color:#5be58f}
+  #bannerBar{height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:7px;overflow:hidden}
+  #bannerBarFill{height:100%;width:0%;background:#ffd83a;border-radius:3px}
+  #banner.done #bannerBarFill{background:#5be58f;width:100% !important}
+
+  /* ---- overlays ---- */
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;
+    background:radial-gradient(ellipse at 50% 40%,rgba(30,40,80,.55),rgba(10,14,28,.85));}
+  .hidden{display:none !important}
+  h1{margin:0;font-size:56px;font-weight:900;letter-spacing:2px;text-shadow:0 4px 0 rgba(0,0,0,.4)}
+  h1 span{color:#ffd83a}
+  h2{margin:0;font-size:40px;font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+  .overlay p{margin:0;font-size:15px;color:#cfd8ff;font-weight:600}
+  .hint{font-size:13px !important;opacity:.75}
+  #overStats{display:flex;gap:26px;font-weight:800;font-size:18px}
+  #overStats div{display:flex;flex-direction:column;align-items:center;gap:2px}
+  #overStats small{font-size:11px;font-weight:700;color:#9fb0e8;letter-spacing:1px}
+  .btn{pointer-events:auto;border:none;cursor:pointer;font-family:inherit;
+    background:#ffd83a;color:#3a2c00;font-size:19px;font-weight:900;
+    padding:13px 44px;border-radius:12px;letter-spacing:1px;
+    box-shadow:0 5px 0 #c9a108,0 8px 18px rgba(0,0,0,.4);transition:transform .08s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #c9a108}
+
+  /* ---- see-through start menu: the character + police are visible while you pick ---- */
+  #startOverlay{background:transparent;justify-content:flex-start;padding-top:5%;gap:12px}
+  #startOverlay h1{font-size:46px}
+  #startOverlay .charRow{margin-top:2px}
+
+  /* ---- character select ---- */
+  .charTitle{margin:6px 0 0;font-size:13px;font-weight:800;letter-spacing:2px;color:#9fb0e8}
+  .charRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .charCard{pointer-events:auto;border:2px solid rgba(255,255,255,.25);background:rgba(20,26,48,.7);
+    border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer}
+  .charCard:hover{background:rgba(40,50,90,.85)}
+  .charCard.selected{border-color:#ffd83a;box-shadow:0 0 10px rgba(255,216,58,.5)}
+  .ccface{width:34px;height:42px;border-radius:8px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+  .ccname{font-size:11px;font-weight:800;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div class="ui">
+  <div id="hud">
+    <div id="top-left"><button id="pauseBtn" title="Pause (P)">&#10074;&#10074;</button></div>
+    <div id="top-right">
+      <div class="row"><span id="mult">&#215;1</span><span id="score">00000</span></div>
+      <div class="row"><span id="coinIcon"></span><span id="coins">0</span></div>
+      <div class="row"><span id="lifeIcon">&#9829;</span><span id="lives">0</span></div>
+      <div class="row" id="boardRow"><span id="boardIcon">&#128697;</span><span id="boardStatus">OFF</span></div>
+      <div class="row"><span id="best">BEST 0</span></div>
+    </div>
+    <div id="banner" class="hidden">
+      <div id="bannerText"></div>
+      <div id="bannerSub"></div>
+      <div id="bannerBar"><div id="bannerBarFill"></div></div>
+    </div>
+  </div>
+
+  <div id="startOverlay" class="overlay">
+    <h1>SUBWAY<span>RUSH</span></h1>
+    <p>You tagged the train &mdash; the police are after you!</p>
+    <p class="charTitle">PICK A CHARACTER</p>
+    <div id="charList" class="charRow"></div>
+    <button id="startBtn" class="btn">PLAY</button>
+    <p class="hint">&larr; &rarr; move &middot; &uarr; jump &middot; &darr; roll &middot; P pause &middot; K K board &nbsp;|&nbsp; swipe on mobile</p>
+  </div>
+
+  <div id="overOverlay" class="overlay hidden">
+    <h2>GAME&nbsp;OVER</h2>
+    <div id="overStats">
+      <div><small>SCORE</small><span id="finalScore">0</span></div>
+      <div><small>COINS</small><span id="finalCoins">0</span></div>
+      <div><small>BEST</small><span id="finalBest">0</span></div>
+    </div>
+    <button id="restartBtn" class="btn">PLAY AGAIN</button>
+    <p class="hint">or press Enter</p>
+  </div>
+
+  <div id="pauseOverlay" class="overlay hidden">
+    <h2>PAUSED</h2>
+    <p class="charTitle">SWITCH CHARACTER</p>
+    <div id="charList2" class="charRow"></div>
+    <button id="resumeBtn" class="btn">RESUME</button>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./three.module.js" } }
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
