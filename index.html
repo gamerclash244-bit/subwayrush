@@ -108,13 +108,21 @@
     </div>
   </div>
 
-  <div id="startOverlay" class="overlay">
+  <div id="startOverlay" class="overlay hidden">
     <h1>SUBWAY<span>RUSH</span></h1>
     <p>You tagged the train &mdash; the police are after you!</p>
     <p class="charTitle">PICK A CHARACTER</p>
     <div id="charList" class="charRow"></div>
+    <div id="leaderboard" style="margin-top:16px;color:#cfd8ff;font-weight:700;text-align:center"></div>
     <button id="startBtn" class="btn">PLAY</button>
-    <p class="hint">&larr; &rarr; move &middot; &uarr; jump &middot; &darr; roll &middot; P pause &middot; K K board &nbsp;|&nbsp; swipe on mobile</p>
+    <p class="hint">&larr; &rarr; move &middot; &uarr; jump &middot; &darr; roll &middot; P pause &nbsp;|&nbsp; swipe on mobile</p>
+  </div>
+
+  <div id="loginOverlay" class="overlay">
+    <h2>LOGIN</h2>
+    <input type="text" id="username" placeholder="Username" style="padding:10px;border-radius:5px;border:none;width:200px;" />
+    <input type="password" id="password" placeholder="Password" style="padding:10px;border-radius:5px;border:none;width:200px;" />
+    <button id="loginBtn" class="btn">LOGIN / REGISTER</button>
   </div>
 
   <div id="overOverlay" class="overlay hidden">
@@ -136,6 +144,7 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script type="importmap">
 { "imports": { "three": "./three.module.js" } }
 </script>
