@@ -2,7 +2,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": ".",
   "devCommand": "npm run dev",
-  "framework": "other",
+  "framework": "vite",
   "rewrites": [
     {
       "source": "/(.*)",
