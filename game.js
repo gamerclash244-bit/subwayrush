@@ -679,8 +679,8 @@ function crash() {
 
 // ---------- SUPABASE ----------
 // REPLACE WITH YOUR ACTUAL URL AND KEY
-const SUPABASE_URL = 'https://zmmxsbtictwpmktaqbqj.supabase.co/rest/v1/';
-const SUPABASE_KEY = 'sb_publishable_AFAFvAhv-OU5qA4B9xNjug_EcmbzhXL';
+const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+const SUPABASE_KEY = 'YOUR_SUPABASE_KEY';
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
