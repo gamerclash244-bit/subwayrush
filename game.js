@@ -836,9 +836,12 @@ async function handleLogin() {
       currentUser = username;
       localStorage.setItem('sr_user', username);
     } else {
-      // New user: insert
+      // New user: insert (fall back to score-only if the stat columns aren't migrated yet)
       const { error: errIns } = await supabase.from('leaderboard').insert({ username, password, score: 0, coins: 0, skatehits: 0 });
-      if (errIns) throw errIns;
+      if (errIns) {
+        const { error: errIns2 } = await supabase.from('leaderboard').insert({ username, password, score: 0 });
+        if (errIns2) throw errIns2;
+      }
       currentUser = username;
       localStorage.setItem('sr_user', username);
     }
@@ -867,10 +870,20 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 
 async function loadLeaderboard() {
   try {
-    const { data, error } = await supabase.from('leaderboard')
-      .select('username, score, coins, skatehits');
-    if (error) { console.warn('Leaderboard load failed', error.message); return; }
+    // Prefer the full stat columns; fall back to score-only if they don't exist yet
+    // (the migration in add_stat_columns.sql hasn't run) so the table always shows.
+    let data, error;
+    ({ data, error } = await supabase.from('leaderboard')
+      .select('username, score, coins, skatehits'));
+    const full = !error && data;
+    if (!full) {
+      const fb = await supabase.from('leaderboard').select('username, score');
+      if (fb.error) { console.warn('Leaderboard load failed', fb.error.message); return; }
+      data = fb.data; error = fb.error;
+    }
     if (!data || data.length === 0) return;
+
+    const hasStats = 'coins' in data[0];
 
     // Composite ranking: more score, then more coins, then fewer skate hits.
     const ranked = [...data].sort((a, b) =>
@@ -881,27 +894,26 @@ async function loadLeaderboard() {
     const lbEl = document.getElementById('leaderboard');
     if (!lbEl) return;
 
-    const head = '<div class="lbRow lbHead"><span>#</span><span class="lbName">PLAYER</span><span>SCORE</span><span>COINS</span><span>HITS</span></div>';
-    let html = '<p class="charTitle">TOP 10</p>' + head + top10.map((r, i) => {
-      const isMe = currentUser && r.username === currentUser;
+    const head = '<div class="lbRow lbHead" style="grid-template-columns:20px 1fr 52px' + (hasStats ? ' 48px 42px' : '') + '">' +
+      '<span>#</span><span class="lbName">PLAYER</span><span>SCORE</span>' +
+      (hasStats ? '<span>COINS</span><span>HITS</span>' : '') + '</div>';
+    const row = (r, i, isMe, extraStyle, showRank = true) => {
       const numColor = i < 3 ? ['#ffd83a','#d7dde8','#d88a5a'][i] : '#cfd8ff';
-      return '<div class="lbRow" style="' + (isMe ? 'background:rgba(255,216,58,.12);border-radius:6px' : '') + '">' +
-        '<span style="color:' + numColor + ';width:14px;text-align:right">' + (i + 1) + '</span>' +
+      return '<div class="lbRow" style="grid-template-columns:20px 1fr 52px' + (hasStats ? ' 48px 42px' : '') + ';' + (extraStyle || '') + '">' +
+        '<span style="color:' + numColor + ';text-align:right">' + (showRank ? i + 1 : '') + '</span>' +
         '<span class="lbName">' + esc(r.username) + (isMe ? ' <span style="color:#ffd83a">(you)</span>' : '') + '</span>' +
         '<span>' + (r.score | 0) + '</span>' +
-        '<span>' + (r.coins | 0) + '</span>' +
-        '<span>' + (r.skatehits | 0) + '</span>' +
+        (hasStats ? '<span>' + (r.coins | 0) + '</span><span>' + (r.skatehits | 0) + '</span>' : '') +
       '</div>';
-    }).join('');
+    };
+    let html = '<p class="charTitle">TOP 10</p>' + head +
+      top10.map((r, i) => row(r, i, currentUser && r.username === currentUser,
+        (currentUser && r.username === currentUser) ? 'background:rgba(255,216,58,.12);border-radius:6px' : '')).join('');
 
     // Surface the current user if they missed the top 10
     if (currentUser && !top10.some(r => r.username === currentUser)) {
-      const meRow = ranked.find(r => r.username === currentUser);
-      if (meRow) {
-        html += '<div class="lbRow" style="opacity:.7"><span style="width:14px"></span>' +
-          '<span class="lbName">' + esc(currentUser) + ' <span style="color:#ffd83a">(you)</span></span>' +
-          '<span>' + (meRow.score | 0) + '</span><span>' + (meRow.coins | 0) + '</span><span>' + (meRow.skatehits | 0) + '</span></div>';
-      }
+      const idx = ranked.findIndex(r => r.username === currentUser);
+      if (idx >= 0) html += row(ranked[idx], idx, true, 'opacity:.7', false);
     }
     lbEl.innerHTML = html;
   } catch(e) { console.warn('Leaderboard load failed', e); }
@@ -910,22 +922,33 @@ async function loadLeaderboard() {
 async function submitScore(score, coins, hits) {
   if (!currentUser) return;
   try {
-    const { data: me } = await supabase.from('leaderboard')
-      .select('score, coins, skatehits').eq('username', currentUser).limit(1);
+    let me, hasStats = true;
+    {
+      const r = await supabase.from('leaderboard')
+        .select('score, coins, skatehits').eq('username', currentUser).limit(1);
+      if (r.error) {
+        // New columns may not exist yet (migration not run) — fall back to score-only.
+        hasStats = false;
+        const fb = await supabase.from('leaderboard').select('score').eq('username', currentUser).limit(1);
+        if (fb.error) throw fb.error;
+        me = fb.data;
+      } else me = r.data;
+    }
 
     if (me && me.length > 0) {
       // Keep the best of each stat so a better run is never lost.
-      const patch = {
-        score:     Math.max(me[0].score || 0, score | 0),
-        coins:     Math.max(me[0].coins || 0, coins | 0),
-        skatehits: Math.min(me[0].skatehits | 0, hits | 0) // fewer hits is better
-      };
+      const patch = { score: Math.max(me[0].score || 0, score | 0) };
+      if (hasStats) {
+        patch.coins = Math.max(me[0].coins || 0, coins | 0);
+        patch.skatehits = Math.min(me[0].skatehits | 0, hits | 0) // fewer hits is better
+      }
       const { error } = await supabase.from('leaderboard').update(patch).eq('username', currentUser);
       if (error) throw error;
     } else {
       // Defensive: row missing (shouldn't happen for a logged-in user).
-      const { error } = await supabase.from('leaderboard')
-        .upsert({ username: currentUser, score: score | 0, coins: coins | 0, skatehits: hits | 0 });
+      const payload = { username: currentUser, score: score | 0 };
+      if (hasStats) { payload.coins = coins | 0; payload.skatehits = hits | 0; }
+      const { error } = await supabase.from('leaderboard').upsert(payload);
       if (error) throw error;
     }
     loadLeaderboard();
