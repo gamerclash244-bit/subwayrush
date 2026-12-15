@@ -677,9 +677,14 @@ function crash() {
   state = 'crashing'; crashTimer = 0.55;
 }
 
-// ---------- HUD ----------
+// ---------- SUPABASE ----------
+const SUPABASE_URL = 'https://zmmxsbtictwpmktaqbqj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_AFAFvAhv-OU5qA4B9xNjug_EcmbzhXL';
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
 const el = {};
-['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','startBtn','restartBtn','resumeBtn','boardRow','boardStatus'].forEach(id => el[id] = document.getElementById(id));
+['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','startBtn','restartBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn'].forEach(id => el[id] = document.getElementById(id));
 
 let bannerFlash = 0;
 function flashBanner(title, sub) {
@@ -738,6 +743,7 @@ function showOver() {
   el.finalBest.textContent = String(best);
   el.overOverlay.classList.remove('hidden');
   state = 'over';
+  submitScore(scoreFloat);
 }
 
 // ---------- input ----------
@@ -807,6 +813,84 @@ el.startBtn.addEventListener('click', startGame);
 el.restartBtn.addEventListener('click', startGame);
 el.resumeBtn.addEventListener('click', togglePause);
 el.pauseBtn.addEventListener('click', togglePause);
+
+// ---------- login / register ----------
+async function handleLogin() {
+  const username = el.username.value.trim();
+  const password = el.password.value;
+  if (!username || !password) return alert('Enter username and password');
+
+  try {
+    // Check if user exists
+    const { data: existing, error: errFetch } = await supabase.from('leaderboard')
+      .select('username').eq('username', username).limit(1);
+
+    if (errFetch) throw errFetch;
+
+    if (existing && existing.length > 0) {
+      // User exists: verify password
+      const { data: user, error: errPwd } = await supabase.from('leaderboard')
+        .select('password').eq('username', username).single();
+      if (errPwd) throw errPwd;
+      if (user.password !== password) return alert('Wrong password');
+      currentUser = username;
+      localStorage.setItem('sr_user', username);
+    } else {
+      // New user: insert
+      const { error: errIns } = await supabase.from('leaderboard').insert({ username, password, score: 0 });
+      if (errIns) throw errIns;
+      currentUser = username;
+      localStorage.setItem('sr_user', username);
+    }
+    showStartScreen();
+  } catch (e) {
+    alert('Login failed: ' + e.message);
+  }
+}
+
+function showStartScreen() {
+  el.loginOverlay.classList.add('hidden');
+  el.startOverlay.classList.remove('hidden');
+  loadLeaderboard();
+}
+
+el.loginBtn.addEventListener('click', handleLogin);
+
+// Auto-login if already logged in
+if (localStorage.getItem('sr_user')) {
+  currentUser = localStorage.getItem('sr_user');
+  showStartScreen();
+}
+
+// ---------- leaderboard (Top 5) ----------
+async function loadLeaderboard() {
+  try {
+    const { data: top5, error } = await supabase.from('leaderboard')
+      .select('username, score').order('score', { ascending: false }).limit(5);
+    if (error || !top5) return;
+
+    const lbEl = document.getElementById('leaderboard');
+    if (lbEl) lbEl.innerHTML = '<p class="charTitle">TOP 5</p>' + top5.map((r, i) =>
+      '<div class="charRow"><span class="ccname">#' + (i + 1) + ' ' + r.username + ' &mdash; ' + r.score + '</span></div>'
+    ).join('');
+  } catch(e) { console.warn('Leaderboard load failed', e); }
+}
+
+async function submitScore(score) {
+  if (!currentUser) return;
+  try {
+    // Update only if new score is higher
+    const { data } = await supabase.from('leaderboard')
+      .select('score').eq('username', currentUser).single();
+    if (data && data.score > score) return; // keep higher score
+
+    await supabase.from('leaderboard')
+      .update({ score })
+      .eq('username', currentUser);
+
+    loadLeaderboard();
+  } catch(e) { console.warn('Score submit failed', e); }
+}
 
 // ---------- character select ----------
 function applyCharacter(i, save) {

@@ -1,0 +1,25 @@
+{
+  "name": "subway-rush",
+  "version": "1.0.0",
+  "description": "Subway Rush - 3D Endless Runner",
+  "type": "module",
+  "scripts": {
+    "dev": "python -m http.server 3000",
+    "start": "python -m http.server 3000",
+    "build": "echo 'Static site - no build step required'"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gamerclash244-bit/subwayrush.git"
+  },
+  "keywords": ["game", "three.js", "endless-runner"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "bugs": {
+    "url": "https://github.com/gamerclash244-bit/subwayrush/issues"
+  },
+  "homepage": "https://github.com/gamerclash244-bit/subwayrush#readme"
+}
