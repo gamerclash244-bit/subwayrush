@@ -178,7 +178,7 @@ function scrollCoins(dt, sp, playerLane, onCollect) {
 // =========================================================================
 // SKATEBOARD PICKUPS (limited) + BOARD EXPLOSIONS
 // =========================================================================
-const BOARD_PICKUP_MAX = 1;
+const BOARD_PICKUP_MAX = 3;
 const bpBoardGeo = new THREE.BoxGeometry(0.72, 0.14, 1.4);
 const bpMat = new THREE.MeshStandardMaterial({ color: 0x38b6c4, roughness: 0.3, metalness: 0.4, emissive: 0x0a4a52, emissiveIntensity: 0.8 });
 const bpWheelGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.1, 10); bpWheelGeo.rotateZ(Math.PI / 2);
@@ -684,7 +684,7 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
 const el = {};
-['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','startBtn','restartBtn','homeBtn','pauseHomeBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn'].forEach(id => el[id] = document.getElementById(id));
+['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','startBtn','restartBtn','homeBtn','pauseHomeBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn','logoutBtn'].forEach(id => el[id] = document.getElementById(id));
 
 let bannerFlash = 0;
 function flashBanner(title, sub) {
@@ -884,7 +884,17 @@ function showStartScreen() {
   loadLeaderboard();
 }
 
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('sr_user');
+  el.username.value = '';
+  el.password.value = '';
+  el.startOverlay.classList.add('hidden');
+  el.loginOverlay.classList.remove('hidden');
+}
+
 el.loginBtn.addEventListener('click', handleLogin);
+el.logoutBtn.addEventListener('click', logout);
 
 // Auto-login if already logged in
 if (localStorage.getItem('sr_user')) {
