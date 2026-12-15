@@ -836,11 +836,16 @@ async function handleLogin() {
       currentUser = username;
       localStorage.setItem('sr_user', username);
     } else {
-      // New user: insert (fall back to score-only if the stat columns aren't migrated yet)
-      const { error: errIns } = await supabase.from('leaderboard').insert({ username, password, score: 0, coins: 0, skatehits: 0 });
+      // New user: insert (fall back to fewer columns if the migration hasn't run yet)
+      const { error: errIns } = await supabase.from('leaderboard').insert(
+        { username, password, score: 0, coins: 0, skatehits: 0, total_score: 0, total_coins: 0, total_hits: 0 });
       if (errIns) {
-        const { error: errIns2 } = await supabase.from('leaderboard').insert({ username, password, score: 0 });
-        if (errIns2) throw errIns2;
+        const { error: errIns2 } = await supabase.from('leaderboard').insert(
+          { username, password, score: 0, coins: 0, skatehits: 0 });
+        if (errIns2) {
+          const { error: errIns3 } = await supabase.from('leaderboard').insert({ username, password, score: 0 });
+          if (errIns3) throw errIns3;
+        }
       }
       currentUser = username;
       localStorage.setItem('sr_user', username);
@@ -870,20 +875,26 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 
 async function loadLeaderboard() {
   try {
-    // Prefer the full stat columns; fall back to score-only if they don't exist yet
-    // (the migration in add_stat_columns.sql hasn't run) so the table always shows.
-    let data, error;
-    ({ data, error } = await supabase.from('leaderboard')
-      .select('username, score, coins, skatehits'));
-    const full = !error && data;
-    if (!full) {
-      const fb = await supabase.from('leaderboard').select('username, score');
-      if (fb.error) { console.warn('Leaderboard load failed', fb.error.message); return; }
-      data = fb.data; error = fb.error;
+    // Stepwise column fallback so the table always renders:
+    // full (per-run + totals) -> stats only -> score only.
+    let data = null, err;
+    for (const cols of [
+      'username, score, coins, skatehits, total_score, total_coins, total_hits',
+      'username, score, coins, skatehits',
+      'username, score'
+    ]) {
+      ({ data, error: err } = await supabase.from('leaderboard').select(cols));
+      if (!err) break;
+      data = null;
     }
+    if (err) { console.warn('Leaderboard load failed', err.message); return; }
     if (!data || data.length === 0) return;
 
     const hasStats = 'coins' in data[0];
+    const hasTotals = 'total_score' in data[0];
+    const grid = 'grid-template-columns:20px 1fr 48px' +
+      (hasStats ? ' 44px 38px' : '') +
+      (hasTotals ? ' 54px 50px 44px' : '') + ';';
 
     // Composite ranking: more score, then more coins, then fewer skate hits.
     const ranked = [...data].sort((a, b) =>
@@ -894,16 +905,21 @@ async function loadLeaderboard() {
     const lbEl = document.getElementById('leaderboard');
     if (!lbEl) return;
 
-    const head = '<div class="lbRow lbHead" style="grid-template-columns:20px 1fr 52px' + (hasStats ? ' 48px 42px' : '') + '">' +
+    const head = '<div class="lbRow lbHead" style="' + grid + '">' +
       '<span>#</span><span class="lbName">PLAYER</span><span>SCORE</span>' +
-      (hasStats ? '<span>COINS</span><span>HITS</span>' : '') + '</div>';
+      (hasStats ? '<span>COINS</span><span>HITS</span>' : '') +
+      (hasTotals ? '<span title="Total score">T.SCORE</span><span title="Total coins">T.COINS</span><span title="Total skate hits">T.HITS</span>' : '') +
+      '</div>';
     const row = (r, i, isMe, extraStyle, showRank = true) => {
       const numColor = i < 3 ? ['#ffd83a','#d7dde8','#d88a5a'][i] : '#cfd8ff';
-      return '<div class="lbRow" style="grid-template-columns:20px 1fr 52px' + (hasStats ? ' 48px 42px' : '') + ';' + (extraStyle || '') + '">' +
+      return '<div class="lbRow" style="' + grid + (extraStyle || '') + '">' +
         '<span style="color:' + numColor + ';text-align:right">' + (showRank ? i + 1 : '') + '</span>' +
         '<span class="lbName">' + esc(r.username) + (isMe ? ' <span style="color:#ffd83a">(you)</span>' : '') + '</span>' +
         '<span>' + (r.score | 0) + '</span>' +
         (hasStats ? '<span>' + (r.coins | 0) + '</span><span>' + (r.skatehits | 0) + '</span>' : '') +
+        (hasTotals ? '<span style="color:#8fd0ff">' + (r.total_score | 0) + '</span>' +
+                     '<span style="color:#8fd0ff">' + (r.total_coins | 0) + '</span>' +
+                     '<span style="color:#8fd0ff">' + (r.total_hits | 0) + '</span>' : '') +
       '</div>';
     };
     let html = '<p class="charTitle">TOP 10</p>' + head +
@@ -922,25 +938,40 @@ async function loadLeaderboard() {
 async function submitScore(score, coins, hits) {
   if (!currentUser) return;
   try {
-    let me, hasStats = true;
+    let me, hasStats = true, hasTotals = true;
     {
       const r = await supabase.from('leaderboard')
-        .select('score, coins, skatehits').eq('username', currentUser).limit(1);
-      if (r.error) {
-        // New columns may not exist yet (migration not run) — fall back to score-only.
-        hasStats = false;
-        const fb = await supabase.from('leaderboard').select('score').eq('username', currentUser).limit(1);
-        if (fb.error) throw fb.error;
-        me = fb.data;
-      } else me = r.data;
+        .select('score, coins, skatehits, total_score, total_coins, total_hits')
+        .eq('username', currentUser).limit(1);
+      if (!r.error) { me = r.data; }
+      else {
+        // Column fallback: try stats only, then score only.
+        const r2 = await supabase.from('leaderboard')
+          .select('score, coins, skatehits').eq('username', currentUser).limit(1);
+        if (!r2.error) {
+          hasTotals = false; me = r2.data;
+        } else {
+          hasStats = false; hasTotals = false;
+          const fb = await supabase.from('leaderboard')
+            .select('score').eq('username', currentUser).limit(1);
+          if (fb.error) throw fb.error;
+          me = fb.data;
+        }
+      }
     }
 
     if (me && me.length > 0) {
-      // Keep the best of each stat so a better run is never lost.
+      // Per-run columns keep the best of each stat so a better run is never lost.
       const patch = { score: Math.max(me[0].score || 0, score | 0) };
       if (hasStats) {
         patch.coins = Math.max(me[0].coins || 0, coins | 0);
-        patch.skatehits = Math.min(me[0].skatehits | 0, hits | 0) // fewer hits is better
+        patch.skatehits = Math.min(me[0].skatehits | 0, hits | 0); // fewer hits is better
+      }
+      if (hasTotals) {
+        // Lifetime totals accumulate every run.
+        patch.total_score = (me[0].total_score | 0) + (score | 0);
+        patch.total_coins = (me[0].total_coins | 0) + (coins | 0);
+        patch.total_hits  = (me[0].total_hits  | 0) + (hits | 0);
       }
       const { error } = await supabase.from('leaderboard').update(patch).eq('username', currentUser);
       if (error) throw error;
@@ -948,6 +979,7 @@ async function submitScore(score, coins, hits) {
       // Defensive: row missing (shouldn't happen for a logged-in user).
       const payload = { username: currentUser, score: score | 0 };
       if (hasStats) { payload.coins = coins | 0; payload.skatehits = hits | 0; }
+      if (hasTotals) { payload.total_score = score | 0; payload.total_coins = coins | 0; payload.total_hits = hits | 0; }
       const { error } = await supabase.from('leaderboard').upsert(payload);
       if (error) throw error;
     }
