@@ -624,9 +624,14 @@ function spawnPattern() {
   const blocked = Math.random() < 0.5 ? 1 : 2;
   const blk = shuffle([0, 1, 2]).slice(0, blocked);
   const free = [0, 1, 2].filter(l => !blk.includes(l));
+  const trainInfo = [];
   for (const l of blk) {
     const t = Math.random();
-    if (t < 0.45) spawnTrain(l, z, 6 + Math.random() * 8);
+    if (t < 0.45) {
+      const len = 6 + Math.random() * 8;
+      spawnTrain(l, z, len);
+      trainInfo.push({ lane: l, len });
+    }
     else if (t < 0.72) spawnObs(l, z, 'hurdle');
     else spawnObs(l, z, 'overhead');
   }
@@ -636,11 +641,13 @@ function spawnPattern() {
     const c2 = free.find(l => l !== cl);
     spawnCoinLine(c2, z - 5, 5);
   }
-  // limited skateboards: a few per run, spaced out
+  // Board spawns in a train's lane, 4 units behind the train's back edge.
+  // Player grabs the board, then the train (same lane) reaches them — hit.
   patternCount++;
-  if (boardSpawned < BOARD_PICKUP_MAX && patternCount % 3 === 0) {
+  if (boardSpawned < BOARD_PICKUP_MAX && patternCount % 3 === 0 && trainInfo.length) {
     boardSpawned++;
-    spawnBoardPickup(free[randInt(free.length)], z - 8);
+    const ti = trainInfo[randInt(trainInfo.length)];
+    spawnBoardPickup(ti.lane, z + ti.len + 4);
   }
 }
 
