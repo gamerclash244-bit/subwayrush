@@ -684,7 +684,7 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
 const el = {};
-['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','startBtn','restartBtn','homeBtn','pauseHomeBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn','logoutBtn'].forEach(id => el[id] = document.getElementById(id));
+['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','finalHits','startBtn','restartBtn','homeBtn','pauseHomeBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn','logoutBtn'].forEach(id => el[id] = document.getElementById(id));
 
 let bannerFlash = 0;
 function flashBanner(title, sub) {
@@ -740,6 +740,7 @@ function showOver() {
   localStorage.setItem('sr_best', String(best));
   el.finalScore.textContent = pad(scoreFloat);
   el.finalCoins.textContent = String(coinsCollected);
+  el.finalHits.textContent = String(skateHits);
   el.finalBest.textContent = String(best);
   el.overOverlay.classList.remove('hidden');
   state = 'over';
