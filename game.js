@@ -178,7 +178,7 @@ function scrollCoins(dt, sp, playerLane, onCollect) {
 // =========================================================================
 // SKATEBOARD PICKUPS (limited) + BOARD EXPLOSIONS
 // =========================================================================
-const BOARD_PICKUP_MAX = 5;
+const BOARD_PICKUP_MAX = 2;
 const bpBoardGeo = new THREE.BoxGeometry(0.72, 0.14, 1.4);
 const bpMat = new THREE.MeshStandardMaterial({ color: 0x38b6c4, roughness: 0.3, metalness: 0.4, emissive: 0x0a4a52, emissiveIntensity: 0.8 });
 const bpWheelGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.1, 10); bpWheelGeo.rotateZ(Math.PI / 2);
@@ -644,7 +644,7 @@ function spawnPattern() {
   // Board spawns in a train's lane, 4 units behind the train's back edge.
   // Player grabs the board, then the train (same lane) reaches them — hit.
   patternCount++;
-  if (boardSpawned < BOARD_PICKUP_MAX && patternCount % 3 === 0 && trainInfo.length) {
+  if (boardSpawned < BOARD_PICKUP_MAX && patternCount % 6 === 0 && trainInfo.length) {
     boardSpawned++;
     const ti = trainInfo[randInt(trainInfo.length)];
     spawnBoardPickup(ti.lane, z + ti.len + 4);
