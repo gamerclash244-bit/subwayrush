@@ -800,7 +800,7 @@ function setBoard(on) {
   boardOn = on;
   P.board.visible = on;
   P.trim.visible = on;
-  localStorage.setItem('sr_board', String(on));
+  localStorage.setItem('sr_board', on ? '1' : '0');
 }
 // Load saved board state on new run
 if (localStorage.getItem('sr_board') === '1') { boardOnSaved = true; setBoard(true); }
@@ -1013,7 +1013,7 @@ async function submitScore(score, coins, hits) {
       const patch = { score: Math.max(me[0].score || 0, score | 0) };
       if (hasStats) {
         patch.coins = Math.max(me[0].coins || 0, coins | 0);
-        patch.skatehits = Math.min(me[0].skatehits | 0, hits | 0); // fewer hits is better
+        patch.skatehits = Math.max(me[0].skatehits | 0, hits | 0); // best (highest) hits per run
       }
       if (hasTotals) {
         // Lifetime totals accumulate every run.
