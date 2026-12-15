@@ -178,7 +178,7 @@ function scrollCoins(dt, sp, playerLane, onCollect) {
 // =========================================================================
 // SKATEBOARD PICKUPS (limited) + BOARD EXPLOSIONS
 // =========================================================================
-const BOARD_PICKUP_MAX = 3;
+const BOARD_PICKUP_MAX = 5;
 const bpBoardGeo = new THREE.BoxGeometry(0.72, 0.14, 1.4);
 const bpMat = new THREE.MeshStandardMaterial({ color: 0x38b6c4, roughness: 0.3, metalness: 0.4, emissive: 0x0a4a52, emissiveIntensity: 0.8 });
 const bpWheelGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.1, 10); bpWheelGeo.rotateZ(Math.PI / 2);
@@ -205,7 +205,10 @@ function scrollBoardPickups(dt, sp, playerLane, onCollect) {
   for (const p of boardPickups) if (p.active) {
     p.z += sp * dt; p.bob += dt * 3;
     p.group.position.z = p.z; p.group.position.y = Math.sin(p.bob) * 0.06;
-    if (p.lane === playerLane && Math.abs(p.z - PLAYER_Z) < 0.95) { p.active = false; p.group.visible = false; onCollect(); }
+    // Use actual lane position (laneX) for smoother collection during lane transitions
+    const actualLane = Math.round((laneX + 2.2) / 2.2); // 0, 1, or 2
+    const inCorrectLane = p.lane === actualLane || p.lane === targetLane;
+    if (inCorrectLane && Math.abs(p.z - PLAYER_Z) < 1.5) { p.active = false; p.group.visible = false; onCollect(); }
     else if (p.z > KILL_Z) { p.active = false; p.group.visible = false; }
   }
 }
@@ -635,7 +638,7 @@ function spawnPattern() {
   }
   // limited skateboards: a few per run, spaced out
   patternCount++;
-  if (boardSpawned < BOARD_PICKUP_MAX && patternCount % 4 === 0) {
+  if (boardSpawned < BOARD_PICKUP_MAX && patternCount % 3 === 0) {
     boardSpawned++;
     spawnBoardPickup(free[randInt(free.length)], z - 8);
   }
@@ -1084,10 +1087,7 @@ function update(dt) {
     // vertical
     if (playerY > 0 || vy > 0) { playerY += vy * dt; vy += GRAVITY * dt; if (playerY <= 0) { playerY = 0; vy = 0; } }
     if (rollTimer > 0) rollTimer -= dt;
-  if (invulnTimer > 0) {
-    invulnTimer -= dt;
-    console.log('invulnTimer:', invulnTimer);
-  }
+    if (invulnTimer > 0) invulnTimer -= dt;
 
     const crouch = rollTimer > 0;
     P.group.position.y = playerY + P.bob;
