@@ -862,34 +862,59 @@ if (localStorage.getItem('sr_user')) {
   showStartScreen();
 }
 
-// ---------- leaderboard (Top 5) ----------
+// ---------- leaderboard (Top 10) ----------
 async function loadLeaderboard() {
   try {
-    const { data: top5, error } = await supabase.from('leaderboard')
-      .select('username, score').order('score', { ascending: false }).limit(5);
-    if (error || !top5) return;
+    const { data: top10, error } = await supabase.from('leaderboard')
+      .select('username, score').order('score', { ascending: false }).limit(10);
+    if (error) { console.warn('Leaderboard load failed', error.message); return; }
+    if (!top10 || top10.length === 0) return;
 
     const lbEl = document.getElementById('leaderboard');
-    if (lbEl) lbEl.innerHTML = '<p class="charTitle">TOP 5</p>' + top5.map((r, i) =>
-      '<div class="charRow"><span class="ccname">#' + (i + 1) + ' ' + r.username + ' &mdash; ' + r.score + '</span></div>'
-    ).join('');
+    if (!lbEl) return;
+    let html = '<p class="charTitle">TOP 10</p>' + top10.map((r, i) => {
+      const isMe = currentUser && r.username === currentUser;
+      const numColor = i < 3 ? ['#ffd83a','#d7dde8','#d88a5a'][i] : '#cfd8ff';
+      const num = '<span style="display:inline-block;width:24px;text-align:right;color:' + numColor + '">' + (i + 1) + '</span>';
+      return '<div class="charRow" style="' + (isMe ? 'color:#ffd83a' : '') + '">' +
+        '<span class="ccname" style="font-size:12px;letter-spacing:0">' + num + ' ' +
+        r.username + (isMe ? ' (you)' : '') + ' &mdash; ' + Math.floor(r.score || 0) + '</span></div>';
+    }).join('');
+
+    // Show current user's score if they missed the top 10
+    if (currentUser && !top10.some(r => r.username === currentUser)) {
+      const { data: me } = await supabase.from('leaderboard')
+        .select('score').eq('username', currentUser).limit(1);
+      if (me && me.length > 0) {
+        html += '<div class="charRow"><span class="ccname" style="font-size:12px;letter-spacing:0;opacity:.65">' +
+          'You &mdash; ' + Math.floor(me[0].score || 0) + '</span></div>';
+      }
+    }
+    lbEl.innerHTML = html;
   } catch(e) { console.warn('Leaderboard load failed', e); }
 }
 
 async function submitScore(score) {
   if (!currentUser) return;
+  const s = Math.floor(score);
   try {
-    // Update only if new score is higher
-    const { data } = await supabase.from('leaderboard')
-      .select('score').eq('username', currentUser).single();
-    if (data && data.score > score) return; // keep higher score
+    const { data: me } = await supabase.from('leaderboard')
+      .select('score').eq('username', currentUser).limit(1);
 
-    await supabase.from('leaderboard')
-      .update({ score })
-      .eq('username', currentUser);
-
+    if (me && me.length > 0) {
+      if ((me[0].score || 0) >= s) return; // keep existing higher score
+      const { error } = await supabase.from('leaderboard')
+        .update({ score: s })
+        .eq('username', currentUser);
+      if (error) throw error;
+    } else {
+      // Defensive: row missing (shouldn't happen for a logged-in user). Upsert score only.
+      const { error } = await supabase.from('leaderboard')
+        .upsert({ username: currentUser, score: s });
+      if (error) throw error;
+    }
     loadLeaderboard();
-  } catch(e) { console.warn('Score submit failed', e); }
+  } catch(e) { console.warn('Score submit failed', e.message || e); alert('Score save failed: ' + (e.message || e)); }
 }
 
 // ---------- character select ----------
