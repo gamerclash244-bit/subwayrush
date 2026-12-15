@@ -684,7 +684,7 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
 const el = {};
-['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','startBtn','restartBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn'].forEach(id => el[id] = document.getElementById(id));
+['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','startBtn','restartBtn','homeBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn'].forEach(id => el[id] = document.getElementById(id));
 
 let bannerFlash = 0;
 function flashBanner(title, sub) {
@@ -762,6 +762,13 @@ function startGame() {
   state = 'playing';
   updateHUD();
 }
+function goHome() {
+  if (state !== 'over') return;
+  el.overOverlay.classList.add('hidden');
+  el.startOverlay.classList.remove('hidden');
+  state = 'start';
+  loadLeaderboard();
+}
 function togglePause() {
   if (state === 'playing') {
     state = 'paused'; el.pauseOverlay.classList.remove('hidden'); el.pauseBtn.innerHTML = '&#9654;';
@@ -811,6 +818,7 @@ window.addEventListener('touchend', (e) => {
 
 el.startBtn.addEventListener('click', startGame);
 el.restartBtn.addEventListener('click', startGame);
+el.homeBtn.addEventListener('click', goHome);
 el.resumeBtn.addEventListener('click', togglePause);
 el.pauseBtn.addEventListener('click', togglePause);
 
