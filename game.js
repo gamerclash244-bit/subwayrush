@@ -903,7 +903,7 @@ if (localStorage.getItem('sr_user')) {
   showStartScreen();
 }
 
-// ---------- leaderboard (Top 10) ----------
+// ---------- leaderboard (Top 5) ----------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
 function renderLeaderboard(id, data) {
@@ -922,7 +922,7 @@ function renderLeaderboard(id, data) {
     (b.score || 0) - (a.score || 0) ||
     (b.coins || 0) - (a.coins || 0) ||
     (a.skatehits | 0) - (b.skatehits | 0));
-  const top10 = ranked.slice(0, 10);
+  const top5 = ranked.slice(0, 5);
 
   const head = '<div class="lbRow lbHead" style="' + grid + '">' +
     '<span>#</span><span class="lbName">PLAYER</span><span>SCORE</span>' +
@@ -941,14 +941,14 @@ function renderLeaderboard(id, data) {
                    '<span style="color:#8fd0ff">' + (r.total_hits | 0) + '</span>' : '') +
     '</div>';
   };
-  let html = '<p class="charTitle">TOP 10</p>' + head +
-    top10.map((r, i) => row(r, i, currentUser && r.username === currentUser,
+  let html = '<p class="charTitle">TOP 5</p>' + head +
+    top5.map((r, i) => row(r, i, currentUser && r.username === currentUser,
       (currentUser && r.username === currentUser) ? 'background:rgba(255,216,58,.12);border-radius:6px' : '')).join('');
 
-  // Surface the current user if they missed the top 10
-  if (currentUser && !top10.some(r => r.username === currentUser)) {
+  // Surface the current user if they missed the top 5, with their overall rank
+  if (currentUser && !top5.some(r => r.username === currentUser)) {
     const idx = ranked.findIndex(r => r.username === currentUser);
-    if (idx >= 0) html += row(ranked[idx], idx, true, 'opacity:.7', false);
+    if (idx >= 0) html += row(ranked[idx], idx, true, 'opacity:.7');
   }
   lbEl.innerHTML = html;
 }
