@@ -822,8 +822,7 @@ window.addEventListener('touchend', (e) => {
   const dx = e.changedTouches[0].clientX - touchStart.x, dy = e.changedTouches[0].clientY - touchStart.y;
   const adx = Math.abs(dx), ady = Math.abs(dy);
   if (adx < 24 && ady < 24) {
-    // Tapping never starts the game — start is button-only.
-    if (!isMobile) (state === 'start' || state === 'over') && startGame();
+    // Tapping never starts the game — start is button-only on every device.
     jump();
   }
   else if (adx > ady) { dx > 0 ? moveRight() : moveLeft(); }
