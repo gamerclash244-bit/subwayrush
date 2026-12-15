@@ -684,7 +684,7 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
 const el = {};
-['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','startBtn','restartBtn','homeBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn'].forEach(id => el[id] = document.getElementById(id));
+['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','startBtn','restartBtn','homeBtn','pauseHomeBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn'].forEach(id => el[id] = document.getElementById(id));
 
 let bannerFlash = 0;
 function flashBanner(title, sub) {
@@ -744,6 +744,7 @@ function showOver() {
   el.overOverlay.classList.remove('hidden');
   state = 'over';
   submitScore(Math.floor(scoreFloat), coinsCollected, skateHits);
+  if (!currentUser) loadLeaderboard();
 }
 
 // ---------- input ----------
@@ -763,12 +764,17 @@ function startGame() {
   updateHUD();
 }
 function goHome() {
-  if (state !== 'over') return;
+  if (state !== 'over' && state !== 'paused') return;
+  if (state === 'paused') resetRun();
+  el.pauseOverlay.classList.add('hidden');
   el.overOverlay.classList.add('hidden');
+  el.pauseBtn.innerHTML = '&#10074;&#10074;';
+  el.banner.classList.add('hidden');
   el.startOverlay.classList.remove('hidden');
   state = 'start';
   loadLeaderboard();
 }
+el.pauseHomeBtn.addEventListener('click', goHome);
 function togglePause() {
   if (state === 'playing') {
     state = 'paused'; el.pauseOverlay.classList.remove('hidden'); el.pauseBtn.innerHTML = '&#9654;';
@@ -793,15 +799,20 @@ function onBoardCollected() {
   updateHUD();
 }
 
+// On mobile the game only starts via the PLAY / PLAY AGAIN / HOME buttons.
+const isMobile = matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window);
+
 window.addEventListener('keydown', (e) => {
   const k = e.key;
   if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k)) e.preventDefault();
   if (k === 'ArrowLeft' || k === 'a') moveLeft();
   else if (k === 'ArrowRight' || k === 'd') moveRight();
-  else if (k === 'ArrowUp' || k === 'w' || k === ' ') (state === 'start' || state === 'over') ? startGame() : jump();
+  else if (k === 'ArrowUp' || k === 'w' || k === ' ') {
+    if (!isMobile && (state === 'start' || state === 'over')) startGame(); else jump();
+  }
   else if (k === 'ArrowDown' || k === 's') roll();
   else if (k === 'p' || k === 'P') togglePause();
-  else if (k === 'Enter') startGame();
+  else if (k === 'Enter' && !isMobile) startGame();
 });
 
 let touchStart = null;
@@ -810,7 +821,11 @@ window.addEventListener('touchend', (e) => {
   if (!touchStart) return;
   const dx = e.changedTouches[0].clientX - touchStart.x, dy = e.changedTouches[0].clientY - touchStart.y;
   const adx = Math.abs(dx), ady = Math.abs(dy);
-  if (adx < 24 && ady < 24) { (state === 'start' || state === 'over') ? startGame() : jump(); }
+  if (adx < 24 && ady < 24) {
+    // Tapping never starts the game — start is button-only.
+    if (!isMobile) (state === 'start' || state === 'over') && startGame();
+    jump();
+  }
   else if (adx > ady) { dx > 0 ? moveRight() : moveLeft(); }
   else { dy < 0 ? jump() : roll(); }
   touchStart = null;
@@ -881,6 +896,53 @@ if (localStorage.getItem('sr_user')) {
 // ---------- leaderboard (Top 10) ----------
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
+function renderLeaderboard(id, data) {
+  if (!data || data.length === 0) return;
+  const lbEl = document.getElementById(id);
+  if (!lbEl) return;
+
+  const hasStats = 'coins' in data[0];
+  const hasTotals = 'total_score' in data[0];
+  const grid = 'grid-template-columns:20px 1fr 48px' +
+    (hasStats ? ' 44px 38px' : '') +
+    (hasTotals ? ' 54px 50px 44px' : '') + ';';
+
+  // Composite ranking: more score, then more coins, then fewer skate hits.
+  const ranked = [...data].sort((a, b) =>
+    (b.score || 0) - (a.score || 0) ||
+    (b.coins || 0) - (a.coins || 0) ||
+    (a.skatehits | 0) - (b.skatehits | 0));
+  const top10 = ranked.slice(0, 10);
+
+  const head = '<div class="lbRow lbHead" style="' + grid + '">' +
+    '<span>#</span><span class="lbName">PLAYER</span><span>SCORE</span>' +
+    (hasStats ? '<span>COINS</span><span>HITS</span>' : '') +
+    (hasTotals ? '<span title="Total score">T.SCORE</span><span title="Total coins">T.COINS</span><span title="Total skate hits">T.HITS</span>' : '') +
+    '</div>';
+  const row = (r, i, isMe, extraStyle, showRank = true) => {
+    const numColor = i < 3 ? ['#ffd83a','#d7dde8','#d88a5a'][i] : '#cfd8ff';
+    return '<div class="lbRow" style="' + grid + (extraStyle || '') + '">' +
+      '<span style="color:' + numColor + ';text-align:right">' + (showRank ? i + 1 : '') + '</span>' +
+      '<span class="lbName">' + esc(r.username) + (isMe ? ' <span style="color:#ffd83a">(you)</span>' : '') + '</span>' +
+      '<span>' + (r.score | 0) + '</span>' +
+      (hasStats ? '<span>' + (r.coins | 0) + '</span><span>' + (r.skatehits | 0) + '</span>' : '') +
+      (hasTotals ? '<span style="color:#8fd0ff">' + (r.total_score | 0) + '</span>' +
+                   '<span style="color:#8fd0ff">' + (r.total_coins | 0) + '</span>' +
+                   '<span style="color:#8fd0ff">' + (r.total_hits | 0) + '</span>' : '') +
+    '</div>';
+  };
+  let html = '<p class="charTitle">TOP 10</p>' + head +
+    top10.map((r, i) => row(r, i, currentUser && r.username === currentUser,
+      (currentUser && r.username === currentUser) ? 'background:rgba(255,216,58,.12);border-radius:6px' : '')).join('');
+
+  // Surface the current user if they missed the top 10
+  if (currentUser && !top10.some(r => r.username === currentUser)) {
+    const idx = ranked.findIndex(r => r.username === currentUser);
+    if (idx >= 0) html += row(ranked[idx], idx, true, 'opacity:.7', false);
+  }
+  lbEl.innerHTML = html;
+}
+
 async function loadLeaderboard() {
   try {
     // Stepwise column fallback so the table always renders:
@@ -896,50 +958,8 @@ async function loadLeaderboard() {
       data = null;
     }
     if (err) { console.warn('Leaderboard load failed', err.message); return; }
-    if (!data || data.length === 0) return;
-
-    const hasStats = 'coins' in data[0];
-    const hasTotals = 'total_score' in data[0];
-    const grid = 'grid-template-columns:20px 1fr 48px' +
-      (hasStats ? ' 44px 38px' : '') +
-      (hasTotals ? ' 54px 50px 44px' : '') + ';';
-
-    // Composite ranking: more score, then more coins, then fewer skate hits.
-    const ranked = [...data].sort((a, b) =>
-      (b.score || 0) - (a.score || 0) ||
-      (b.coins || 0) - (a.coins || 0) ||
-      (a.skatehits | 0) - (b.skatehits | 0));
-    const top10 = ranked.slice(0, 10);
-    const lbEl = document.getElementById('leaderboard');
-    if (!lbEl) return;
-
-    const head = '<div class="lbRow lbHead" style="' + grid + '">' +
-      '<span>#</span><span class="lbName">PLAYER</span><span>SCORE</span>' +
-      (hasStats ? '<span>COINS</span><span>HITS</span>' : '') +
-      (hasTotals ? '<span title="Total score">T.SCORE</span><span title="Total coins">T.COINS</span><span title="Total skate hits">T.HITS</span>' : '') +
-      '</div>';
-    const row = (r, i, isMe, extraStyle, showRank = true) => {
-      const numColor = i < 3 ? ['#ffd83a','#d7dde8','#d88a5a'][i] : '#cfd8ff';
-      return '<div class="lbRow" style="' + grid + (extraStyle || '') + '">' +
-        '<span style="color:' + numColor + ';text-align:right">' + (showRank ? i + 1 : '') + '</span>' +
-        '<span class="lbName">' + esc(r.username) + (isMe ? ' <span style="color:#ffd83a">(you)</span>' : '') + '</span>' +
-        '<span>' + (r.score | 0) + '</span>' +
-        (hasStats ? '<span>' + (r.coins | 0) + '</span><span>' + (r.skatehits | 0) + '</span>' : '') +
-        (hasTotals ? '<span style="color:#8fd0ff">' + (r.total_score | 0) + '</span>' +
-                     '<span style="color:#8fd0ff">' + (r.total_coins | 0) + '</span>' +
-                     '<span style="color:#8fd0ff">' + (r.total_hits | 0) + '</span>' : '') +
-      '</div>';
-    };
-    let html = '<p class="charTitle">TOP 10</p>' + head +
-      top10.map((r, i) => row(r, i, currentUser && r.username === currentUser,
-        (currentUser && r.username === currentUser) ? 'background:rgba(255,216,58,.12);border-radius:6px' : '')).join('');
-
-    // Surface the current user if they missed the top 10
-    if (currentUser && !top10.some(r => r.username === currentUser)) {
-      const idx = ranked.findIndex(r => r.username === currentUser);
-      if (idx >= 0) html += row(ranked[idx], idx, true, 'opacity:.7', false);
-    }
-    lbEl.innerHTML = html;
+    renderLeaderboard('leaderboard', data);
+    renderLeaderboard('overBoard', data);
   } catch(e) { console.warn('Leaderboard load failed', e); }
 }
 

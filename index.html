@@ -114,9 +114,9 @@
     #bannerSub{font-size:11px}
     #score{font-size:24px}
     #coins,#lives{font-size:14px}
-    #leaderboard{width:94vw !important;max-height:38vh !important}
-    #leaderboard .lbRow{font-size:10px;min-width:430px}
-    #leaderboard .lbHead{font-size:9px}
+    #leaderboard,#overBoard{width:94vw !important;max-height:36vh !important}
+    #leaderboard .lbRow,#overBoard .lbRow{font-size:10px;min-width:430px}
+    #leaderboard .lbHead,#overBoard .lbHead{font-size:9px}
     #loginOverlay input{width:76vw !important;max-width:200px}
     .btn{font-size:16px;padding:11px 30px}
     .charCard{padding:6px 8px}
@@ -171,6 +171,7 @@
     <button id="restartBtn" class="btn">PLAY AGAIN</button>
     <button id="homeBtn" class="btn alt">HOME</button>
     <p class="hint">or press Enter to play again</p>
+    <div id="overBoard" style="margin-top:10px;color:#cfd8ff;font-weight:700;text-align:center;background:rgba(10,14,30,.35);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;max-height:200px;overflow:auto;width:min(480px,92vw)"></div>
   </div>
 
   <div id="pauseOverlay" class="overlay hidden">
@@ -178,6 +179,7 @@
     <p class="charTitle">SWITCH CHARACTER</p>
     <div id="charList2" class="charRow"></div>
     <button id="resumeBtn" class="btn">RESUME</button>
+    <button id="pauseHomeBtn" class="btn alt">HOME</button>
   </div>
 </div>
 
