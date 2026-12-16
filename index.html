@@ -115,8 +115,14 @@
     #score{font-size:24px}
     #coins,#lives{font-size:14px}
     #leaderboard,#overBoard{width:94vw !important;max-height:36vh !important}
-    #leaderboard .lbRow,#overBoard .lbRow{font-size:10px;min-width:430px}
+    #leaderboard .lbRow,#overBoard .lbRow{font-size:10px}
     #leaderboard .lbHead,#overBoard .lbHead{font-size:9px}
+    #leaderboard .lbRow,#overBoard .lbRow,#leaderboard .lbHead,#overBoard .lbHead{
+      grid-template-columns:16px minmax(56px,1fr) 34px 32px 28px 44px 40px 34px;gap:3px}
+    #banner{min-width:0;width:64vw;padding:6px 14px}
+    #bannerText{font-size:11px}
+    #bannerSub{font-size:10px}
+    #bannerBar{height:4px}
     #loginOverlay input{width:76vw !important;max-width:200px}
     .btn{font-size:16px;padding:11px 30px}
     .charCard{padding:6px 8px}

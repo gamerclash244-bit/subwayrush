@@ -720,7 +720,7 @@ function updateHUD() {
   // DEBUG
   el.lives.title = 'boardOn:' + boardOn + ' skateHits:' + skateHits + ' boardSpawned:' + boardSpawned + ' activeBoards:' + boardPickups.filter(p=>p.active).length;
   if (bannerFlash > 0) return;
-  if (missionIndex < MISSIONS.length) {
+  if (missionIndex < MISSIONS.length && (state === 'playing' || state === 'crashing' || state === 'paused')) {
     const target = MISSIONS[missionIndex];
     el.banner.classList.remove('hidden');
     if (!bannerComplete) {
