@@ -694,7 +694,7 @@ const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUser = null;
 const el = {};
-['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','finalHits','startBtn','restartBtn','homeBtn','pauseHomeBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn','logoutBtn'].forEach(id => el[id] = document.getElementById(id));
+['pauseBtn','mult','score','coins','best','lives','banner','bannerText','bannerSub','bannerBarFill','startOverlay','overOverlay','pauseOverlay','finalScore','finalCoins','finalBest','finalHits','startBtn','restartBtn','homeBtn','pauseHomeBtn','resumeBtn','boardRow','boardStatus','loginOverlay','username','password','loginBtn','logoutBtn','top-left','top-right'].forEach(id => el[id] = document.getElementById(id));
 
 let bannerFlash = 0;
 function flashBanner(title, sub) {
@@ -753,6 +753,8 @@ function showOver() {
   el.finalHits.textContent = String(skateHits);
   el.finalBest.textContent = String(best);
   el.overOverlay.classList.remove('hidden');
+  el['top-left'].classList.add('hidden');
+  el['top-right'].classList.add('hidden');
   state = 'over';
   submitScore(Math.floor(scoreFloat), coinsCollected, skateHits);
   if (!currentUser) loadLeaderboard();
@@ -770,6 +772,8 @@ function startGame() {
   el.overOverlay.classList.add('hidden');
   el.pauseOverlay.classList.add('hidden');
   el.pauseBtn.innerHTML = '&#10074;&#10074;';
+  el['top-left'].classList.remove('hidden');
+  el['top-right'].classList.remove('hidden');
   el.banner.classList.remove('hidden');
   state = 'playing';
   updateHUD();
@@ -781,6 +785,8 @@ function goHome() {
   el.overOverlay.classList.add('hidden');
   el.pauseBtn.innerHTML = '&#10074;&#10074;';
   el.banner.classList.add('hidden');
+  el['top-left'].classList.add('hidden');
+  el['top-right'].classList.add('hidden');
   el.startOverlay.classList.remove('hidden');
   state = 'start';
   loadLeaderboard();
@@ -923,9 +929,7 @@ function renderLeaderboard(id, data) {
 
   const hasStats = 'coins' in data[0];
   const hasTotals = 'total_score' in data[0];
-  const grid = 'grid-template-columns:20px 1fr 48px' +
-    (hasStats ? ' 44px 38px' : '') +
-    (hasTotals ? ' 54px 50px 44px' : '') + ';';
+  const gridCls = hasTotals ? 'lbFull ' : (hasStats ? 'lbStats ' : 'lbPlain ');
 
   // Composite ranking: more score, then more coins, then fewer skate hits.
   const ranked = [...data].sort((a, b) =>
@@ -934,14 +938,14 @@ function renderLeaderboard(id, data) {
     (a.skatehits | 0) - (b.skatehits | 0));
   const top5 = ranked.slice(0, 5);
 
-  const head = '<div class="lbRow lbHead" style="' + grid + '">' +
+  const head = '<div class="lbRow lbHead ' + gridCls + '">' +
     '<span>#</span><span class="lbName">PLAYER</span><span>SCORE</span>' +
     (hasStats ? '<span>COINS</span><span>HITS</span>' : '') +
     (hasTotals ? '<span title="Total score">T.SCORE</span><span title="Total coins">T.COINS</span><span title="Total skate hits">T.HITS</span>' : '') +
     '</div>';
   const row = (r, i, isMe, extraStyle, showRank = true) => {
     const numColor = i < 3 ? ['#ffd83a','#d7dde8','#d88a5a'][i] : '#cfd8ff';
-    return '<div class="lbRow" style="' + grid + (extraStyle || '') + '">' +
+    return '<div class="lbRow ' + gridCls + '" style="' + (extraStyle || '') + '">' +
       '<span style="color:' + numColor + ';text-align:right">' + (showRank ? i + 1 : '') + '</span>' +
       '<span class="lbName">' + esc(r.username) + (isMe ? ' <span style="color:#ffd83a">(you)</span>' : '') + '</span>' +
       '<span>' + (r.score | 0) + '</span>' +

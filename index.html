@@ -95,8 +95,11 @@
   .ccname{font-size:11px;font-weight:800;letter-spacing:1px}
 
   /* ---- leaderboard table ---- */
-  .lbRow{display:grid;grid-template-columns:20px 1fr 48px 44px 38px 54px 50px 44px;gap:6px;align-items:center;
+  .lbRow{display:grid;grid-template-columns:20px minmax(120px,1fr) 48px 44px 38px 54px 50px 44px;gap:6px;align-items:center;
     padding:3px 6px;font-size:12px;font-weight:700;text-align:right}
+  .lbFull{grid-template-columns:20px minmax(120px,1fr) 48px 44px 38px 54px 50px 44px}
+  .lbStats{grid-template-columns:20px minmax(120px,1fr) 48px 44px 38px}
+  .lbPlain{grid-template-columns:20px minmax(120px,1fr) 48px}
   .lbRow > span:nth-child(2){text-align:left}
   .lbHead{color:#9fb0e8;font-size:10px;letter-spacing:1px;font-weight:800;border-bottom:1px solid rgba(255,255,255,.15);padding-bottom:4px}
   .lbHead > span:nth-child(2){text-align:left}
@@ -114,11 +117,12 @@
     #bannerSub{font-size:11px}
     #score{font-size:24px}
     #coins,#lives{font-size:14px}
-    #leaderboard,#overBoard{width:94vw !important;max-height:36vh !important}
-    #leaderboard .lbRow,#overBoard .lbRow{font-size:10px}
+    #leaderboard,#overBoard{width:94vw !important;max-height:30vh !important}
+    #leaderboard .lbRow,#overBoard .lbRow{font-size:11px}
     #leaderboard .lbHead,#overBoard .lbHead{font-size:9px}
-    #leaderboard .lbRow,#overBoard .lbRow,#leaderboard .lbHead,#overBoard .lbHead{
-      grid-template-columns:16px minmax(56px,1fr) 34px 32px 28px 44px 40px 34px;gap:3px}
+    #leaderboard .lbFull,#overBoard .lbFull{grid-template-columns:16px minmax(74px,1fr) 36px 32px 28px 44px 40px 36px;gap:3px}
+    #leaderboard .lbStats,#overBoard .lbStats{grid-template-columns:16px minmax(80px,1fr) 38px 34px 30px;gap:4px}
+    #leaderboard .lbPlain,#overBoard .lbPlain{grid-template-columns:16px minmax(80px,1fr) 40px;gap:4px}
     #banner{min-width:0;width:64vw;padding:6px 14px}
     #bannerText{font-size:11px}
     #bannerSub{font-size:10px}
@@ -135,8 +139,8 @@
 
 <div class="ui">
   <div id="hud">
-    <div id="top-left"><button id="pauseBtn" title="Pause (P)">&#10074;&#10074;</button></div>
-    <div id="top-right">
+    <div id="top-left" class="hidden"><button id="pauseBtn" title="Pause (P)">&#10074;&#10074;</button></div>
+    <div id="top-right" class="hidden">
       <div class="row"><span id="mult">&#215;1</span><span id="score">00000</span></div>
       <div class="row"><span id="coinIcon"></span><span id="coins">0</span></div>
       <div class="row"><span id="lifeIcon">&#9829;</span><span id="lives">0</span></div>
